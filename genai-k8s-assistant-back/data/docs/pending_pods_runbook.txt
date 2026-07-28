@@ -1,0 +1,116 @@
+Pending Pod Runbook
+===================
+Kubernetes has accepted the pod but cannot schedule it onto any node.
+A Pending pod is not running and not serving traffic.
+The Events section of kubectl describe pod is the primary diagnostic source.
+
+IMPORTANT FOR AI ASSISTANT:
+Pending pods have no logs — the container has never started.
+All diagnosis must come from kubectl describe pod Events section.
+The scheduler always leaves a specific reason in Events explaining
+why it could not place the pod.
+
+If multiple pods are Pending simultaneously on the same node or
+in the same namespace, it usually indicates a node-level issue
+(resource exhaustion, taint, or node not ready) rather than a
+per-pod configuration problem.
+
+
+ROOT CAUSES (ordered by frequency)
+------------------------------------
+
+1. Insufficient CPU or memory on all nodes
+   Symptoms: "Insufficient cpu" or "Insufficient memory" in Events
+   Diagnosis:
+     kubectl describe pod <pod> | grep -A10 Events
+     kubectl top nodes
+     kubectl describe node <node> | grep -A10 "Allocated resources"
+   Fix:
+     a. Reduce resource requests in pod spec
+     b. Add more nodes to the cluster
+     c. Remove other pods consuming excess resources
+
+2. Node selector or affinity mismatch
+   Symptoms: "didn't match node selector", "node affinity" in Events
+   Diagnosis:
+     kubectl describe pod <pod> | grep -A10 "Node-Selectors"
+     kubectl describe pod <pod> | grep -A10 "Tolerations"
+     kubectl get nodes --show-labels | grep <required-label>
+   Fix:
+     a. Add the required label to a node:
+        kubectl label node <node> <key>=<value>
+     b. Or relax the nodeSelector/affinity in pod spec
+
+3. Taint and toleration mismatch
+   Symptoms: "had taint" in Events, "no untainted nodes"
+   Diagnosis:
+     kubectl describe node <node> | grep Taints
+     kubectl describe pod <pod> | grep Tolerations
+   Fix:
+     Add matching toleration to pod spec, or remove taint from node:
+     kubectl taint nodes <node> <taint-key>-
+
+4. PersistentVolumeClaim not bound
+   Symptoms: "unbound immediate PersistentVolumeClaims" in Events
+   Diagnosis:
+     kubectl get pvc -n <namespace>
+     ← STATUS must be Bound, not Pending
+     kubectl describe pvc <pvc-name> -n <namespace>
+   Fix:
+     Create a matching PersistentVolume, or use dynamic provisioning
+
+5. Node is cordoned (scheduling disabled)
+   Symptoms: "SchedulingDisabled" in kubectl get nodes output
+   Diagnosis:
+     kubectl get nodes
+     ← look for SchedulingDisabled in STATUS column
+   Fix:
+     kubectl uncordon <node>
+
+6. No nodes are Ready
+   Symptoms: all nodes show NotReady in kubectl get nodes
+   Diagnosis:
+     kubectl get nodes
+     kubectl describe node <node> | grep -A5 Conditions
+   Fix:
+     Check kubelet status on affected nodes, resolve node health first
+
+
+DIAGNOSIS SEQUENCE
+-------------------
+1. kubectl describe pod <pod>
+   ← read Events at the bottom — scheduler always leaves a reason
+
+2. kubectl get nodes
+   ← check all nodes are Ready and not cordoned
+
+3. kubectl top nodes
+   ← check if any node is resource-exhausted
+
+4. kubectl describe node <node> | grep -A10 "Allocated resources"
+   ← see exact CPU/memory usage vs capacity per node
+
+5. kubectl get pvc -n <namespace>
+   ← if pod uses storage, verify PVC is Bound
+
+
+SPECIAL CASES
+--------------
+Ephemeral/job pods (e.g. Spark executors, CronJob pods):
+- These pods are expected to cycle through Pending briefly on startup
+- If Pending for more than 5 minutes, treat as a real scheduling failure
+- Check if the node they target has capacity for the requested resources
+
+Multiple pods Pending in same namespace simultaneously:
+- Almost always a node-level issue (resource pressure, taint, or NotReady)
+- Check node health before investigating individual pod configs
+
+
+FIXES SUMMARY
+--------------
+- Resource shortage : reduce requests or add nodes
+- Label mismatch   : label node or relax affinity
+- Taint mismatch   : add toleration to pod or remove taint from node
+- PVC not bound    : create PV or fix storage class
+- Node cordoned    : kubectl uncordon <node>
+- No nodes ready   : fix node health first

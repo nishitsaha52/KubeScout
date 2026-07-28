@@ -1,0 +1,136 @@
+StatefulSet Pod Troubleshooting
+================================
+StatefulSets manage pods that require stable identity, persistent storage,
+and ordered deployment. Common workloads: databases (MariaDB, PostgreSQL),
+message brokers (Kafka), and distributed caches.
+
+StatefulSet pods are named with a stable ordinal index:
+  <statefulset-name>-0
+  <statefulset-name>-1
+  <statefulset-name>-2
+
+IMPORTANT FOR AI ASSISTANT:
+StatefulSet pods behave differently from Deployment pods in critical ways:
+1. Pods start in order — pod-0 must be Running before pod-1 starts
+2. Pods stop in reverse order — pod-2 stops before pod-1 before pod-0
+3. Each pod has its own PersistentVolumeClaim — storage is not shared
+4. If pod-0 is failing, pod-1 and pod-2 will not start (by default policy)
+
+Always fix the lowest-numbered pod first.
+Never force-delete a StatefulSet pod without understanding data implications.
+
+
+KEY DIFFERENCES FROM DEPLOYMENTS
+----------------------------------
+- Each pod has its own PVC (e.g. data-mariadb-sts-0, data-mariadb-sts-1)
+- Deleting a pod does NOT delete its PVC — data is preserved
+- Pod names are stable — rescheduled pod gets same name and PVC
+- Rolling updates go in reverse order (highest index first)
+- Scaling down keeps lowest-index pods (pod-0 is last to be removed)
+
+
+COMMON FAILURE PATTERNS
+------------------------
+
+1. Pod stuck in Pending — PVC not bound
+   The pod's PersistentVolumeClaim is not bound to a PersistentVolume.
+   Diagnosis:
+     kubectl get pvc -n <namespace>
+     ← find the PVC for this pod (usually named data-<pod-name>)
+     ← STATUS must be Bound, not Pending
+     kubectl describe pvc <pvc-name> -n <namespace>
+     ← Events will show why it is not binding
+   Fix:
+     Create a matching PersistentVolume, or fix the StorageClass
+
+2. Pod-0 failing blocks pod-1 and pod-2
+   Default StatefulSet policy (OrderedReady) requires pod-0 Running
+   before starting pod-1. If pod-0 has an issue, all higher-index pods wait.
+   Diagnosis:
+     kubectl get pods -n <namespace> | grep <statefulset-name>
+     ← higher-index pods show Pending while pod-0 is not Ready
+   Fix: resolve pod-0 first, others will start automatically
+
+3. CrashLoopBackOff on database pod
+   Common causes specific to databases:
+   a. Data directory corruption (often from ungraceful shutdown):
+      kubectl logs <pod> --previous | grep -i "corrupt\|innodb\|crash recovery"
+   b. Wrong permissions on data directory:
+      kubectl logs <pod> --previous | grep -i "permission\|access denied"
+   c. Insufficient memory (databases are memory-intensive):
+      kubectl describe pod <pod> | grep -A5 "Last State"  ← check for OOMKilled
+   Fix for corruption: may require restoring from backup
+
+4. Pod fails after node restart or migration
+   The pod is rescheduled to a different node but the PVC was on the old node.
+   Symptoms: pod stuck in ContainerCreating or Init state
+   Diagnosis:
+     kubectl describe pod <pod> | grep -A10 Events
+     ← look for volume mount failures
+   Fix:
+     Check PVC binding and whether the underlying storage is accessible from the new node
+
+5. Init container failing
+   StatefulSet pods often have init containers for setup tasks.
+   Diagnosis:
+     kubectl get pod <pod> -n <namespace>
+     ← STATUS shows Init:0/1 or Init:Error
+     kubectl logs <pod> -c <init-container-name> -n <namespace>
+     kubectl describe pod <pod> | grep -A5 "Init Containers"
+   Fix: resolve whatever the init container requires (usually network, credentials, or storage)
+
+
+SAFE RESTART PROCEDURE FOR STATEFULSETS
+-----------------------------------------
+Rolling restart (safe, preserves order):
+  kubectl rollout restart statefulset <name> -n <namespace>
+  kubectl rollout status statefulset <name> -n <namespace>
+
+Restart single pod (the StatefulSet will recreate it):
+  kubectl delete pod <pod-name> -n <namespace>
+  ← pod is recreated with same name and reattaches its PVC
+
+Check rollout status:
+  kubectl rollout status statefulset <name> -n <namespace>
+
+View rollout history:
+  kubectl rollout history statefulset <name> -n <namespace>
+
+
+STORAGE DIAGNOSTICS
+--------------------
+List PVCs for a StatefulSet:
+  kubectl get pvc -n <namespace> | grep <statefulset-name>
+
+Check PVC status:
+  kubectl describe pvc <pvc-name> -n <namespace>
+
+Check PV that backs a PVC:
+  kubectl get pv | grep <pvc-name>
+
+PVC STATUS meanings:
+  Bound   : storage is available, pod can start
+  Pending : no matching PV found — pod will stay Pending
+  Lost    : PV was deleted but PVC still exists — data may be lost
+
+
+SCALING OPERATIONS
+-------------------
+Scale up (new pods added at highest index):
+  kubectl scale statefulset <name> --replicas=<n> -n <namespace>
+
+Scale down (highest-index pods removed first, PVCs retained):
+  kubectl scale statefulset <name> --replicas=<n> -n <namespace>
+  ← PVCs are NOT deleted automatically
+  ← delete PVCs manually only if you are sure data is not needed
+
+Check current replica count:
+  kubectl get statefulset <name> -n <namespace>
+
+
+RELATED FAILURE STATES
+------------------------
+- Pending on StatefulSet pod → almost always PVC not bound
+- CrashLoopBackOff on database pod → check for data corruption and OOMKill
+- Init state stuck → init container failing, check init container logs
+- All pods beyond pod-0 are Pending → pod-0 is not Ready, fix pod-0 first

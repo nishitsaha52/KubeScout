@@ -1,0 +1,120 @@
+Unknown Pod Status Runbook
+==========================
+The node hosting the pod lost contact with the control plane.
+Kubernetes cannot determine the pod's actual state so it reports Unknown.
+The pod may still be running on the node — Kubernetes simply cannot confirm it.
+
+IMPORTANT FOR AI ASSISTANT:
+Unknown status is always a node communication problem, not a pod problem.
+The pod itself is not the issue — the node it runs on has lost contact
+with the Kubernetes control plane.
+
+If multiple pods in the same namespace or on the same node are Unknown
+simultaneously, the node is almost certainly the problem, not the pods.
+Always check the node status before diagnosing individual pods.
+
+Unknown pods are safe to force-delete if the node is confirmed unhealthy
+or no longer exists. The controller (Deployment/StatefulSet) will reschedule.
+
+
+ROOT CAUSES
+------------
+
+1. Node lost network connectivity to control plane
+   The node is still running but the API server cannot reach it.
+   Diagnosis:
+     kubectl get nodes
+     ← look for NotReady on the node where Unknown pods are scheduled
+   Fix:
+     Restore network connectivity to the node, or restart kubelet
+
+2. Kubelet stopped responding on the node
+   The kubelet process crashed or hung.
+   Diagnosis:
+     kubectl describe node <node> | grep -A10 Conditions
+     SSH into node: systemctl status kubelet
+   Fix:
+     systemctl restart kubelet
+
+3. Node was terminated while pod was running
+   The underlying VM or machine was deleted.
+   Diagnosis:
+     kubectl get nodes ← node may be missing entirely
+   Fix:
+     Force delete the Unknown pods — node no longer exists:
+     kubectl delete pod <pod> --force --grace-period=0
+
+4. Node under severe resource pressure causing kubelet to become unresponsive
+   Diagnosis:
+     kubectl describe node <node> | grep -A5 Conditions
+     Look for: MemoryPressure, DiskPressure, PIDPressure
+   Fix:
+     Resolve the resource pressure, kubelet may recover automatically
+
+
+DIAGNOSIS SEQUENCE
+-------------------
+1. Find which node the Unknown pods are on:
+   kubectl describe pod <pod> | grep "^Node:"
+   kubectl get pod <pod> -o wide
+
+2. Check that node's status:
+   kubectl get nodes
+   kubectl describe node <node> | grep -A10 Conditions
+
+3. Determine if node exists and is reachable:
+   kubectl get nodes ← is the node listed?
+   kubectl describe node <node> | grep -A5 "Conditions"
+
+4. If node is NotReady, check why:
+   kubectl describe node <node>
+   Look for: DiskPressure, MemoryPressure, NetworkUnavailable, kubelet conditions
+
+
+RESOLUTION BY SCENARIO
+-----------------------
+
+Scenario A: Node exists and shows NotReady
+  1. SSH into the node if possible
+  2. Check kubelet: systemctl status kubelet
+  3. Restart kubelet: systemctl restart kubelet
+  4. Check node logs: journalctl -u kubelet -n 100
+  5. If node recovers, Unknown pods will update automatically
+  6. If pods remain Unknown after node recovers, delete and let reschedule:
+     kubectl delete pod <pod> -n <namespace>
+
+Scenario B: Node no longer exists (terminated VM/machine)
+  Force delete is safe — node is gone:
+  kubectl delete pod <pod> --force --grace-period=0 -n <namespace>
+  ← the Deployment or StatefulSet controller will reschedule
+
+Scenario C: Multiple pods Unknown on same node simultaneously
+  Almost certainly a node issue, not pod issues.
+  Focus on restoring the node before touching individual pods.
+  kubectl describe node <node> | grep -A20 Conditions
+
+Scenario D: Node exists and is Ready but pods still Unknown
+  Wait 2-3 minutes — status may not have propagated yet.
+  If still Unknown after 5 minutes, delete and reschedule:
+  kubectl delete pod <pod> -n <namespace>
+
+
+BULK CLEANUP (when many Unknown pods need clearing)
+-----------------------------------------------------
+List all Unknown pods:
+  kubectl get pods --all-namespaces | grep Unknown
+
+Force delete all Unknown pods in a namespace:
+  kubectl get pods -n <namespace> | grep Unknown | awk '{print $1}' | \
+    xargs kubectl delete pod --force --grace-period=0 -n <namespace>
+
+Note: Only force-delete when you have confirmed the node is unhealthy
+or no longer exists. If the node is healthy, a regular delete is safer.
+
+
+RELATED FAILURE STATES
+------------------------
+- Node NotReady causes all pods on it to go Unknown
+- Severe node DiskPressure or MemoryPressure can cause kubelet to stop responding
+- After node recovery, pods auto-update from Unknown to their actual state
+- Pods owned by Deployments or StatefulSets will be rescheduled after force-delete

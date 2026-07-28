@@ -1,0 +1,193 @@
+/* ═══════════════════════════════════════════════════════════════
+   KubeScout · UploadDocs.css
+   Aligned to App.css v4 design tokens
+   ═══════════════════════════════════════════════════════════════ */
+
+.upload-container {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 32px 20px;
+  background: var(--bg-chat);
+  font-family: var(--font-sans);
+  overflow-y: auto;
+}
+
+/* ── Card ─────────────────────────────────────────────────────── */
+.upload-card {
+  background: var(--bg-card);
+  padding: 36px 32px;
+  border-radius: var(--r-md);
+  width: 100%;
+  max-width: 480px;
+  text-align: center;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+
+.upload-card h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--tx-primary);
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  font-size: 0.85rem;
+  margin-bottom: 24px;
+  color: var(--tx-secondary);
+  line-height: 1.6;
+}
+
+.subtitle-meta {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--tx-muted);
+  letter-spacing: 0.04em;
+}
+
+/* ── Drop zone ────────────────────────────────────────────────── */
+.upload-box {
+  border: 1.5px dashed var(--border-strong);
+  padding: 32px 20px;
+  border-radius: var(--r-md);
+  margin-bottom: 16px;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease),
+              background   0.15s var(--ease);
+  min-height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-box:hover,
+.upload-box:focus-visible {
+  border-color: var(--border-focus);
+  background: var(--brand-glow);
+  outline: none;
+}
+
+.upload-box.has-file {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.05);
+  border-style: solid;
+}
+
+/* ── Upload hint ──────────────────────────────────────────────── */
+.upload-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.upload-icon { font-size: 28px; line-height: 1; }
+
+.upload-hint p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--tx-secondary);
+}
+
+/* ── File info ────────────────────────────────────────────────── */
+.file-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  padding: 0 4px;
+}
+
+.file-icon  { font-size: 20px; flex-shrink: 0; }
+
+.file-name {
+  flex: 1;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--tx-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-size {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--tx-muted);
+  flex-shrink: 0;
+}
+
+/* ── Progress bar ─────────────────────────────────────────────── */
+.progress-track {
+  width: 100%;
+  height: 3px;
+  background: var(--border);
+  border-radius: 99px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--brand);
+  border-radius: 99px;
+  transition: width 0.2s var(--ease);
+}
+
+/* ── Upload button ────────────────────────────────────────────── */
+.upload-btn {
+  width: 100%;
+  background: var(--brand);
+  color: #ffffff;
+  padding: 11px 20px;
+  border-radius: var(--r-lg);
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.88rem;
+  letter-spacing: 0.01em;
+  transition: background 0.15s, transform 0.15s var(--ease), box-shadow 0.15s;
+}
+
+.upload-btn:hover:not(:disabled) {
+  background: var(--brand-light);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px var(--brand-glow-lg);
+}
+
+.upload-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.upload-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ── Status text ──────────────────────────────────────────────── */
+.status-text {
+  margin-top: 14px;
+  font-size: 0.82rem;
+  font-family: var(--font-mono);
+  min-height: 20px;
+  color: var(--tx-secondary);
+  line-height: 1.6;
+}
+
+/* ── Mobile ───────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .upload-card    { padding: 24px 16px; }
+  .upload-box     { padding: 24px 16px; }
+}

@@ -1,0 +1,146 @@
+Node Health Runbook
+===================
+Kubernetes nodes are the machines that run pods. Node problems cascade
+to all pods scheduled on that node. A single unhealthy node can cause
+dozens of pods to fail simultaneously.
+
+IMPORTANT FOR AI ASSISTANT:
+When multiple pods on the same node are failing simultaneously —
+especially with Unknown, Pending, Evicted, or CrashLoopBackOff status —
+always check the node first. Pod-level diagnosis is secondary when
+node health is suspect.
+
+Node conditions to watch:
+  Ready            : node is healthy and accepting pods
+  MemoryPressure   : node is low on memory, may evict pods
+  DiskPressure     : node is low on disk, may evict pods
+  PIDPressure      : node is low on process IDs
+  NetworkUnavailable: node has network problems
+
+
+CHECKING NODE HEALTH
+---------------------
+List all nodes and their status:
+  kubectl get nodes
+  kubectl get nodes -o wide   ← includes IP addresses and Kubernetes version
+
+Detailed node conditions:
+  kubectl describe node <node>
+  ← look for Conditions section near the top
+
+Node resource usage:
+  kubectl top nodes   ← requires metrics-server
+
+Node events:
+  kubectl get events --field-selector involvedObject.name=<node>
+
+
+NODE CONDITION REFERENCE
+--------------------------
+All conditions below under "Conditions" section of kubectl describe node:
+
+MemoryPressure=True:
+  Node is running low on memory.
+  Kubernetes will start evicting pods (lowest priority first).
+  Fix:
+    kubectl top nodes   ← confirm memory usage
+    kubectl top pods -n <namespace>  ← find memory-heavy pods
+    Increase memory limits or add nodes
+
+DiskPressure=True:
+  Node is running low on disk space.
+  Kubernetes will evict pods and stop accepting new ones.
+  Fix:
+    df -h   ← run on node to see disk usage
+    crictl rmi --prune   ← remove unused container images
+    Remove old log files, temp files
+    Increase node disk size
+
+PIDPressure=True:
+  Node has too many processes.
+  Fix:
+    Check for process leaks in running containers
+    Reduce the number of pods on this node
+
+NetworkUnavailable=True:
+  Node network is not configured correctly.
+  Pods on this node cannot communicate.
+  Fix:
+    Check CNI plugin status on the node
+    Check network configuration: ip addr, ip route
+
+NotReady:
+  This is the summary condition — it means one or more of the above
+  conditions is True, OR kubelet has stopped reporting.
+  Fix: check individual conditions to find the specific cause
+
+
+KUBELET TROUBLESHOOTING
+------------------------
+Kubelet is the agent on each node that communicates with the control plane.
+If kubelet stops, the node goes NotReady and all pods on it go Unknown.
+
+Check kubelet status (requires node access):
+  systemctl status kubelet
+
+View kubelet logs:
+  journalctl -u kubelet -n 100
+  journalctl -u kubelet -n 100 | grep -i "error\|fail\|warn"
+
+Restart kubelet:
+  systemctl restart kubelet
+
+After restart, check node comes back Ready:
+  kubectl get nodes -w
+  ← watch for the node to transition back to Ready
+
+
+NODE PRESSURE EFFECTS ON PODS
+-------------------------------
+MemoryPressure → pod eviction (lowest QoS class first)
+  QoS classes (evicted first to last):
+  1. BestEffort (no requests/limits set)
+  2. Burstable (requests < limits)
+  3. Guaranteed (requests = limits) ← last to be evicted
+
+DiskPressure → pod eviction AND node stops accepting new pods
+  Symptom: new pods stay Pending even with available CPU/memory
+
+NotReady → all pods on node go Unknown
+  Symptom: multiple pods across namespaces suddenly go Unknown
+
+
+CORDONING AND DRAINING NODES
+------------------------------
+Cordon (stop new pods from being scheduled, does not affect running pods):
+  kubectl cordon <node>
+
+Drain (evict all pods and cordon the node, for maintenance):
+  kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
+
+Uncordon (re-enable scheduling after maintenance):
+  kubectl uncordon <node>
+
+Check if a node is cordoned:
+  kubectl get nodes
+  ← SchedulingDisabled in STATUS means node is cordoned
+
+
+WHEN TO RESTART VS REPLACE A NODE
+------------------------------------
+Restart kubelet first (quick, non-destructive):
+  systemctl restart kubelet
+  ← resolves most NotReady conditions caused by kubelet issues
+
+Drain and replace (for persistent hardware/OS issues):
+  kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
+  ← safely migrates all pods to other nodes before node is taken out
+
+
+RELATED FAILURE STATES
+------------------------
+- Node NotReady causes all pods on it to go Unknown
+- Node MemoryPressure/DiskPressure causes pod Eviction
+- Node cordoned causes new pods to stay Pending
+- Multiple Unknown pods in same namespace → check node first
+- Multiple Evicted pods on same node → check DiskPressure and MemoryPressure

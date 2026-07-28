@@ -1,0 +1,110 @@
+ImagePullBackOff / ErrImagePull Runbook
+========================================
+Kubernetes cannot pull the container image from the registry.
+The pod will never start — there are no application logs to check.
+All diagnosis must come from kubectl describe pod Events section.
+
+ErrImagePull   : the pull attempt just failed
+ImagePullBackOff: Kubernetes has given up retrying and is backing off
+
+IMPORTANT FOR AI ASSISTANT:
+When diagnosing ImagePullBackOff, the error message in Events is the
+single most important piece of data. The error text directly tells you
+which of the causes below applies. Always read the Events section first.
+
+Common error messages and their meaning:
+- "not found" or "manifest unknown"   → wrong tag or image does not exist in registry
+- "no basic auth credentials"         → missing or expired registry credentials
+- "unauthorized" or "403"             → credentials invalid or IAM permission missing
+- "pull access denied"                → repository private, no credentials supplied
+- "connection refused" or "timeout"   → network cannot reach registry
+- "toomanyrequests"                   → registry rate limit hit (Docker Hub free tier)
+
+
+ROOT CAUSES (ordered by frequency)
+------------------------------------
+
+1. Wrong image tag — tag does not exist in registry
+   Symptoms: "manifest unknown", "not found" in Events
+   Diagnosis:
+     kubectl describe pod <pod> | grep -i image
+     Check: does the tag exist in your registry?
+   Fix: correct the image tag in deployment spec and redeploy
+
+2. Wrong image name — repository does not exist
+   Symptoms: "repository does not exist", "not found"
+   Diagnosis:
+     kubectl describe pod <pod> | grep Image:
+     Look for typos (extra colons, wrong repo name, wrong account)
+   Fix: correct the image name in deployment spec
+
+3. Registry credentials missing or expired
+   Symptoms: "no basic auth credentials", "unauthorized", "pull access denied"
+   Diagnosis:
+     kubectl describe pod <pod> | grep -A10 Events
+     kubectl get secret -n <namespace> | grep registry
+     kubectl get pod <pod> -o jsonpath='{.spec.imagePullSecrets}'
+   Fix:
+     a. Verify imagePullSecrets is set in pod spec
+     b. Verify the referenced secret exists and is not expired
+     c. For private registries: recreate the pull secret with fresh credentials
+     kubectl create secret docker-registry regcred \
+       --docker-server=<registry> \
+       --docker-username=<user> \
+       --docker-password=<token> \
+       -n <namespace>
+
+4. ECR-specific: token expired (AWS Elastic Container Registry)
+   Symptoms: "no basic auth credentials" after previously working
+   Context: ECR tokens expire every 12 hours
+   Diagnosis:
+     Check age of registry secret:
+     kubectl get secret <pull-secret-name> -n <namespace> -o jsonpath='{.metadata.creationTimestamp}'
+     If older than 12 hours, token is expired
+   Fix:
+     Trigger the ECR token refresh mechanism in your cluster, or manually:
+     aws ecr get-login-password --region <region> | \
+       kubectl create secret docker-registry regcred \
+       --docker-server=<account>.dkr.ecr.<region>.amazonaws.com \
+       --docker-username=AWS \
+       --docker-password-stdin \
+       -n <namespace>
+
+5. Network issue — node cannot reach registry
+   Symptoms: "connection refused", "i/o timeout", "no route to host"
+   Diagnosis:
+     kubectl describe pod <pod> | grep -A5 Events
+     kubectl get node <node> -o wide  ← check node IP and status
+   Fix:
+     Verify node has outbound connectivity on port 443
+     Check DNS resolution for the registry endpoint from the node
+
+6. Registry rate limit
+   Symptoms: "toomanyrequests", "Too Many Requests"
+   Context: Docker Hub free tier limits unauthenticated pulls
+   Fix: use authenticated pulls or mirror the image to a private registry
+
+
+DIAGNOSIS SEQUENCE
+-------------------
+1. kubectl describe pod <pod>             ← read the Events section, this is everything
+2. Identify the exact error message from Events
+3. Match error to root cause above
+4. kubectl get pod <pod> -o jsonpath='{.spec.imagePullSecrets}'  ← check pull secret config
+5. kubectl get secret -n <namespace>      ← verify pull secret exists
+
+
+FIXES BY CAUSE
+---------------
+- Wrong tag/name   : fix image reference in deployment spec, kubectl apply
+- Expired ECR token: refresh token, recreate pull secret
+- Missing secret   : add imagePullSecrets to pod spec, create the secret
+- Network issue    : check node connectivity, DNS, firewall rules on port 443
+- Rate limit       : add registry credentials for authenticated pulls
+
+
+NOTE ON ErrImagePull vs ImagePullBackOff
+------------------------------------------
+These are the same root cause. ErrImagePull is the first failure.
+ImagePullBackOff means Kubernetes has backed off retry attempts.
+Both require the same diagnosis — check Events for the error message.

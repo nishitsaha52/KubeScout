@@ -1,0 +1,125 @@
+High Restart Count Runbook
+==========================
+A pod with an elevated restart count has been failing and recovering
+repeatedly. High restarts indicate a persistent underlying problem
+that Kubernetes cannot fix by restarting — only the root cause fix will stop it.
+
+IMPORTANT FOR AI ASSISTANT:
+Restart count alone does not tell you the cause — it tells you severity.
+Use restart count to prioritize, then diagnose the actual failure:
+- restarts 1-10   : likely transient (deployment, config change)
+- restarts 10-50  : persistent issue needing investigation
+- restarts 50-200 : chronic failure, pod is degraded but surviving
+- restarts > 200  : severe — the pod is barely functional
+- restarts > 500  : long-running unresolved failure
+
+A pod can have high restarts and still be "Running" — it is recovering
+between crashes. Current status "Running" does not mean the pod is healthy
+if restart count is elevated.
+
+
+DIAGNOSING THE ROOT CAUSE OF RESTARTS
+---------------------------------------
+High restart count is always a symptom. The causes are the same as
+CrashLoopBackOff — check in this order:
+
+1. Check what caused the last crash:
+   kubectl describe pod <pod> | grep -A10 "Last State"
+   Key fields: Reason (OOMKilled, Error, Completed), Exit Code
+
+2. Check logs from the previous crash:
+   kubectl logs <pod> --previous
+   kubectl logs <pod> --previous | tail -100
+
+3. Check current logs (may show pre-crash state):
+   kubectl logs <pod>
+   kubectl logs <pod> | grep -i "error\|fatal\|exception\|panic"
+
+4. Check events for this pod:
+   kubectl describe pod <pod> | grep -A20 Events
+
+
+EXIT CODE REFERENCE
+--------------------
+Exit Code 137 → OOMKilled (see oomkilled_runbook.txt)
+Exit Code 1   → Application error (check logs for exception/error)
+Exit Code 2   → Misuse of shell command (check entrypoint/command)
+Exit Code 0   → Container exited cleanly but Kubernetes expected it to keep running
+                (check if this should be a Job, not a Deployment)
+Exit Code 143 → SIGTERM not handled — pod took too long to shut down
+
+
+PATTERNS BY RESTART COUNT
+---------------------------
+
+restarts 10-50 (Elevated):
+  Active issue, investigate now.
+  kubectl logs <pod> --previous
+  kubectl describe pod <pod>
+
+restarts 50-200 (High):
+  Pod is in a crash loop but recovering. Root cause must be fixed.
+  Check if dependent services (database, message broker, cache) are healthy.
+  kubectl get pods -n <namespace>  ← look for other failing pods
+
+restarts > 200 (Severe):
+  Long-running unresolved failure.
+  The pod is consuming node resources (CPU on restart attempts).
+  Prioritize finding and fixing root cause.
+  Check if this pod depends on a service that has also been failing long-term.
+
+restarts > 1000 (Critical):
+  Pod has been failing for a very long time.
+  May indicate: dependency never available, misconfiguration since deployment,
+  or a code bug that was never caught.
+  kubectl logs <pod> --previous | head -50   ← error usually in first few lines
+
+
+COMMON ROOT CAUSES FOR SUSTAINED HIGH RESTARTS
+------------------------------------------------
+
+1. Dependent service permanently unavailable
+   Pod tries to connect to DB/cache/broker on startup, fails, crashes.
+   Fix: restore the dependent service first.
+   kubectl get pods -n <namespace> | grep -v Running
+
+2. Misconfigured environment variable (wrong DB host, wrong port)
+   Pod starts, tries to connect, fails.
+   kubectl describe pod <pod> | grep -A20 "Environment"
+
+3. Persistent OOMKill (memory limit too low for workload)
+   Exit Code 137 in Last State every time.
+   kubectl describe pod <pod> | grep -A5 "Last State"
+   Fix: increase resources.limits.memory
+
+4. Application bug causing crash on specific input or state
+   Logs show same error every time.
+   Fix: patch the application code.
+
+5. Liveness probe killing the pod before it finishes starting
+   Events show "Liveness probe failed" before crashes.
+   kubectl describe pod <pod> | grep -i probe
+   Fix: increase initialDelaySeconds in livenessProbe
+
+
+CHECKING IF A RUNNING POD IS ACTUALLY HEALTHY
+----------------------------------------------
+A pod can show status=Running with high restarts. To verify it is stable:
+
+kubectl get pod <pod> -n <namespace>
+← check RESTARTS column and AGE
+← if restarts / (age in hours) > 2 per hour, it is still actively crashing
+
+kubectl get pod <pod> -n <namespace> -w
+← watch for status changes in real time
+
+kubectl top pod <pod> -n <namespace>
+← abnormally high or low CPU/memory can indicate problems
+
+
+RELATED FAILURE STATES
+------------------------
+- High restarts + Exit Code 137 → OOMKilled (see oomkilled_runbook.txt)
+- High restarts + status CrashLoopBackOff → see crashloopbackoff_runbook.txt
+- High restarts + status Running → pod is recovering between crashes, still unhealthy
+- Pods on same node with high restarts → possible node resource pressure

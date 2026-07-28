@@ -1,0 +1,10 @@
+node_modules
+build
+.git
+.gitignore
+Dockerfile
+*.log
+.env
+k8s-ai-ui.tar
+src-bak/
+src.zip

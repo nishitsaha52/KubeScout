@@ -1,0 +1,128 @@
+/* ═══════════════════════════════════════════════════
+   CLUSTER OVERVIEW CARD (ULTRA COMPACT GRID VERSION)
+   Single grid, no wasted space
+   ═══════════════════════════════════════════════════ */
+
+.overview-card {
+  width: 100%;
+  max-width: 520px; /* slightly wider for grid */
+  margin: 0 auto 12px;
+
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  box-shadow: var(--shadow-xs);
+  transition: all 0.2s ease;
+}
+
+/* ── Status colors ───────────────────────────── */
+.overview-card.green {
+  border-color: #16a34a;
+  background: rgba(22,163,74,0.04);
+}
+
+.overview-card.yellow {
+  border-color: #f59e0b;
+  background: rgba(245,158,11,0.04);
+}
+
+.overview-card.red {
+  border-color: var(--red);
+  background: rgba(220,38,38,0.04);
+}
+
+/* ── HEADER (ULTRA MINIMAL) ─────────────────── */
+.overview-header.ultra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.status-dot.green { background: #16a34a; }
+.status-dot.yellow { background: #f59e0b; }
+.status-dot.red { background: var(--red); }
+
+.status-text {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tx-primary);
+}
+
+/* ═══════════════════════════════════════════════
+   ULTRA GRID (MAIN CHANGE)
+   ═══════════════════════════════════════════════ */
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr); /* 8 compact cells */
+  gap: 5px;
+}
+
+/* ── CELL ───────────────────────────────────── */
+.cell {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+
+  padding: 5px 4px;
+  text-align: center;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  min-height: 36px;
+}
+
+/* Values */
+.cell-value {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tx-primary);
+  line-height: 1.2;
+}
+
+/* Labels */
+.cell-label {
+  font-size: 9px;
+  color: var(--tx-muted);
+  margin-top: 1px;
+}
+
+/* ── TYPES ─────────────────────────────────── */
+.cell.error {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.cell.warn {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.cell.info {
+  background: #dbeafe;
+  color: #1e40af;
+  border-color: #bfdbfe;
+}
+
+/* ── FOOTER ─────────────────────────────────── */
+.overview-footer.ultra {
+  font-size: 10px;
+  color: var(--tx-secondary);
+  text-align: right;
+}

@@ -1,0 +1,18 @@
+# API runtime
+fastapi==0.139.2
+pydantic==2.13.4
+python-multipart==0.0.32
+uvicorn==0.51.0
+
+# Cluster, cache, and configuration
+kubernetes==36.0.3
+python-dotenv==1.2.2
+redis==7.4.0
+
+# LLM and vector storage
+chromadb==1.5.9
+openai==2.46.0
+pysqlite3-binary==0.5.4.post2
+
+# Optional inactive Gemini client (ingest/llm.py)
+google-genai==2.13.0

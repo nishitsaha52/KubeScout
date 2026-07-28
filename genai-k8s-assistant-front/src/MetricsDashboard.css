@@ -1,0 +1,138 @@
+/* ═══════════════════════════════════════════════════════════════
+   KubeScout · MetricsDashboard.css
+   Aligned to App.css v4 design tokens
+   ═══════════════════════════════════════════════════════════════ */
+
+.metrics-container {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 28px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow-y: auto;
+  background: var(--bg-chat);
+  font-family: var(--font-sans);
+}
+
+.metrics-container::-webkit-scrollbar       { width: 4px; }
+.metrics-container::-webkit-scrollbar-track { background: transparent; }
+.metrics-container::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+}
+
+/* ── Loading ──────────────────────────────────────────────────── */
+.metrics-loading {
+  color: var(--tx-secondary);
+  text-align: center;
+  padding: 60px 0;
+  font-size: 0.9rem;
+  font-family: var(--font-mono);
+}
+
+/* ── Error banner ─────────────────────────────────────────────── */
+.error-banner {
+  background: var(--b-diag-bg);
+  color: var(--b-diag-fg);
+  padding: 10px 16px;
+  border-radius: var(--r-sm);
+  font-size: 0.82rem;
+  font-family: var(--font-mono);
+  border: 1px solid color-mix(in srgb, var(--b-diag-fg) 25%, transparent);
+  letter-spacing: 0.01em;
+}
+
+/* ── Stat cards ───────────────────────────────────────────────── */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+}
+
+.metric-card {
+  background: var(--bg-card);
+  padding: 20px 18px;
+  border-radius: var(--r-md);
+  text-align: center;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.metric-card h4 {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--tx-muted);
+}
+
+.metric-card p {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.7rem;
+  font-weight: 600;
+  color: var(--tx-primary);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.metric-card p.metric-error {
+  color: var(--b-diag-fg);
+}
+
+/* ── Charts row ───────────────────────────────────────────────── */
+.charts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.chart-card {
+  background: var(--bg-card);
+  padding: 22px 20px;
+  border-radius: var(--r-md);
+  flex: 1 1 400px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.chart-card h3 {
+  margin: 0 0 18px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--tx-secondary);
+}
+
+/* ── Empty state ──────────────────────────────────────────────── */
+.chart-empty {
+  text-align: center;
+  color: var(--tx-muted);
+  padding: 60px 0;
+  font-size: 0.85rem;
+  font-family: var(--font-mono);
+  margin: 0;
+}
+
+/* ── Mobile ───────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .metrics-container { padding: 16px; gap: 16px; }
+  .chart-card        { flex: 1 1 100%; }
+  .metric-card p     { font-size: 1.4rem; }
+  .metrics-grid      { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 480px) {
+  .metrics-grid { grid-template-columns: 1fr 1fr; }
+}

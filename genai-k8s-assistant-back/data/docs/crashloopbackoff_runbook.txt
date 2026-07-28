@@ -1,0 +1,88 @@
+CrashLoopBackOff Runbook
+========================
+The container keeps crashing and Kubernetes keeps restarting it.
+The pod will show increasing restart counts with each cycle.
+
+A pod in CrashLoopBackOff is not serving traffic. High restart counts
+(>50) indicate a persistent failure that will not self-heal without intervention.
+
+IMPORTANT FOR AI ASSISTANT:
+When diagnosing CrashLoopBackOff, always check restart count first.
+- restarts < 5   : likely transient, may self-heal
+- restarts 5-50  : persistent issue, needs investigation
+- restarts > 50  : chronic failure, root cause fix required
+- restarts > 500 : long-running failure, check if dependent services are down
+
+
+ROOT CAUSES (ordered by frequency)
+------------------------------------
+
+1. Application error on startup
+   Symptoms: Exit Code 1 or 2, stack traces in logs
+   Diagnosis:
+     kubectl logs <pod> --previous
+     kubectl logs <pod> --previous | tail -50
+   Fix: resolve the application error shown in logs
+
+2. OOMKilled — container exceeds memory limit
+   Symptoms: Exit Code 137, "OOMKilled" in Last State
+   Diagnosis:
+     kubectl describe pod <pod> | grep -A5 "Last State"
+   Fix: increase memory limits in deployment spec
+   Note: OOMKill always causes CrashLoopBackOff — treat as OOMKilled, not CrashLoopBackOff
+
+3. Missing or unresolved environment variable / secret
+   Symptoms: pod exits immediately, error about missing env var or key
+   Diagnosis:
+     kubectl describe pod <pod> | grep -A10 "Environment"
+     kubectl describe pod <pod> | grep -i "error\|secretKeyRef\|configMapKeyRef"
+   Fix: create the missing secret or configmap, or fix the reference name
+
+4. Liveness probe failing too early
+   Symptoms: pod shows Running briefly then restarts, probe failure in events
+   Diagnosis:
+     kubectl describe pod <pod> | grep -A10 "Liveness"
+     kubectl describe pod <pod> | grep -i "probe"
+   Fix: increase initialDelaySeconds in livenessProbe spec
+
+5. Volume mount failure
+   Symptoms: pod fails before app starts, mount error in describe
+   Diagnosis:
+     kubectl describe pod <pod> | grep -A5 "Volumes"
+     kubectl get pvc -n <namespace>
+   Fix: ensure PVC is Bound and mount path permissions are correct
+
+6. Dependent service unavailable
+   Symptoms: pod connects to DB/cache/broker on startup and fails
+   Symptoms: "connection refused", "timeout", "ECONNREFUSED" in logs
+   Diagnosis:
+     kubectl logs <pod> --previous | grep -i "connect\|refused\|timeout"
+   Fix: ensure dependent services are Running before this pod starts
+
+
+DIAGNOSIS SEQUENCE
+-------------------
+1. kubectl logs <pod> --previous          ← most useful, start here
+2. kubectl describe pod <pod>             ← check Events and Last State
+3. Check Exit Code in describe output:
+   - Exit Code 137 → OOMKilled (see oomkilled_runbook.txt)
+   - Exit Code 1   → application error
+   - Exit Code 2   → misuse of shell command
+   - Exit Code 128+signal → killed by signal
+4. kubectl get events -n <namespace> --sort-by='.lastTimestamp'
+
+
+FIXES BY CAUSE
+---------------
+- App error      : fix the code/config, rebuild image, redeploy
+- OOMKilled      : increase resources.limits.memory in deployment spec
+- Missing secret : kubectl create secret generic <name> --from-literal=key=value -n <namespace>
+- Bad probe      : kubectl edit deployment <name> → increase initialDelaySeconds
+- Volume issue   : kubectl describe pvc <name> -n <namespace> → ensure Bound
+
+
+RELATED FAILURE STATES
+------------------------
+- OOMKilled always presents as CrashLoopBackOff — check Exit Code 137
+- ImagePullBackOff can look similar but has no logs — check Events instead
+- High restart count (>100) with no obvious error → check dependent service health

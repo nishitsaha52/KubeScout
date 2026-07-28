@@ -1,0 +1,98 @@
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:aibackend
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:aidocumentation
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:aifrontend
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ainativedriver
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:airabbitmq
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:airedis
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:aiagentserver
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:aimcp
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:aisparkdriver
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:aikaniko
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ainotebook-3.7
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ainotebook-3.8
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ainotebook-3.9
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ainotebook-3.10
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ainotebook-3.12
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ainotebook-3.11
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa::ainotebook-3.13
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:aimlflow
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:aiserving
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:aisparkexecutor
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ssm-aws-api
+
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:airflow
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:postgres-17.6 -> airflow-postgres
+
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:fluentd
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/533-k8s-mcubeqa:alertmanager-patch -> alertmanager
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/533-k8s-mcubeqa:x509-exporter-fix -> certificate-exporter
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:grafana
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/4500-k8s-qa:alerthook-v1 -> alerthook
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:prometheus
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/533-k8s-mcubeqa:node-exporter-fix -> node-exporter
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/533-k8s-mcubeqa:elastic-exporter-fix -> elastic-exporter
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/533-k8s-mcubeqa:kube-state-metrics-fix -> kube-state-metrics
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:loki-init-54 -> loki-init
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:loki
+
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:backend
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:cas
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:elasticsearch
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:mariadb
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:mariadb_init
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:mcube-common-auth
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:mcube-ezescreen-service
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:module-designer
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ui
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:redis
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:openresty
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:inferdatatype-api
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:python_processfile
+
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:azure-test
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:componentregistry
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ingestinapp
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:init-container
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:queryapp
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:properties
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:kafka-producer-flask
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:dynamic-spark
+
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/54-dev-is:guacamole
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:guacd
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:kettle.d-hotfix_54_openssh_pkgs -> kettle.d
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:report-designer
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:pentaho-mrd-service
+
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ranger
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ranger-postgres
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:solr
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ranger-zk
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/54-dev-is:minio
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:hive
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:trino
+
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/54-dev-is:kes -> minio_kes
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/54-dev-is:vault-1.20.2 -> hashicorp_vault_1.20.2
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/54-dev-is:curl-8.5.0 -> curl_8.5.0
+
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:jupyterhub
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:configurable-http-proxy_450
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:kube-scheduler-v1.30.5
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:jupyterhub-singleuser
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:jupyterhub-k8s-network-tools_1.2.0
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:ubuntu_livy_init
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:livy
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:livy-spark-executor
+
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:kafka
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:kafkaui
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/4500-k8s-qa:logstash_54 -> logstash
+
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:metrics-server_v0.4.1
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:uidashboard_v2.6.1
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:metrics-scraper_v1.0.8
+
+
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:zalenium
+086272791573.dkr.ecr.ap-south-1.amazonaws.com/540-k8s-mcubeqa:selenium

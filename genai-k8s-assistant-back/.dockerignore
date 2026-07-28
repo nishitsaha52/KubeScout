@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.swp
+.env
+vectorstore/
+genai/
+ingest/extra/
+Dockerfile-bak
+Dockerfile
+k8s-ai-assistant.tar
+ingest/__pycache__/
+redis/
+verify_db.py

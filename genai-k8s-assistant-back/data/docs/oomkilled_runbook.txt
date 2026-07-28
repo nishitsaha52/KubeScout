@@ -1,0 +1,99 @@
+OOMKilled Runbook
+=================
+The container exceeded its memory limit and was killed by the Linux kernel.
+OOMKilled always causes the pod to restart, appearing as CrashLoopBackOff.
+Exit Code 137 is the definitive identifier.
+
+IMPORTANT FOR AI ASSISTANT:
+OOMKilled is the root cause. CrashLoopBackOff is the symptom.
+When a pod has Exit Code 137 in its Last State, always treat it as
+OOMKilled regardless of what the current status label shows.
+Check restart count — OOMKilled pods accumulate restarts quickly
+if the memory limit is not increased.
+
+
+CONFIRMING OOMKill
+-------------------
+Exit Code 137 in Last State is the definitive indicator:
+  kubectl describe pod <pod> | grep -A5 "Last State"
+
+Output will show:
+  Last State: Terminated
+    Reason: OOMKilled
+    Exit Code: 137
+
+Also check:
+  kubectl describe pod <pod> | grep -A5 "Limits"
+  ← shows current memory limit that is being exceeded
+
+
+ROOT CAUSES
+------------
+
+1. Memory limit set too low for the workload
+   Fix: increase resources.limits.memory in deployment spec
+
+2. Memory leak in application
+   Symptoms: restarts increase over time, usage grows before each kill
+   Fix: profile application memory usage, patch the leak
+
+3. Sudden spike in load causing temporary memory excess
+   Fix: increase limit with some headroom, or add horizontal scaling
+
+4. Multiple containers in one pod competing for memory
+   Fix: set per-container limits explicitly
+
+
+DIAGNOSIS SEQUENCE
+-------------------
+1. Confirm OOMKill:
+   kubectl describe pod <pod> | grep -A5 "Last State"
+   Look for: Reason: OOMKilled, Exit Code: 137
+
+2. Check current memory limit:
+   kubectl describe pod <pod> | grep -A5 "Limits"
+
+3. Check current memory usage (if pod is running):
+   kubectl top pod <pod> -n <namespace>
+   kubectl top pod <pod> -n <namespace> --containers
+
+4. Check memory usage trend over time:
+   kubectl top pod <pod> -n <namespace>
+   ← run multiple times to see if usage is growing (leak) or stable (limit too low)
+
+5. Check node memory availability:
+   kubectl top node
+
+
+FIX SEQUENCE
+-------------
+1. Increase memory limit in deployment spec:
+   kubectl edit deployment <name> -n <namespace>
+   Find: resources.limits.memory
+   Change from e.g. 512Mi to 1Gi (double is a safe starting point)
+
+2. Apply if editing a manifest file:
+   kubectl apply -f <deployment.yaml>
+
+3. Monitor rollout:
+   kubectl rollout status deployment <name> -n <namespace>
+
+4. Verify pod is stable after fix:
+   kubectl get pod -n <namespace> -w
+   kubectl top pod <pod> -n <namespace>
+
+
+MEMORY SIZING GUIDELINES
+--------------------------
+- Set limit to 1.5x-2x the observed peak usage
+- Set request to ~70% of limit (leaves headroom for spikes)
+- For memory leaks: fix the leak, do not keep increasing the limit
+- StatefulSet pods (databases, caches): be more conservative with limits,
+  unexpected kill of a database pod can cause data inconsistency
+
+
+RELATED FAILURE STATES
+------------------------
+- Always presents as CrashLoopBackOff — Exit Code 137 confirms OOMKilled
+- High restart count with OOMKilled means memory is consistently exceeded
+- Node MemoryPressure can cause pod eviction before OOMKill — check node conditions

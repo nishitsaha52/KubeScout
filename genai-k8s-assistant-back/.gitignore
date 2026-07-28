@@ -1,0 +1,63 @@
+# Python environments
+.venv/
+venv/
+env/
+genai/
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*kubeconfig*
+secrets.yaml
+*-secret.local.yaml
+
+# Runtime data
+/vectorstore/
+/chroma/
+/redis/redis-data/
+/data/docs/*.pdf
+/data/docs/*.json
+/data/docs/*.log
+/uploads/
+/metrics.log
+/metrics/*.jsonl
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.tmp
+*.temp
+tmp/
+temp/
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Backups and archives
+*-bak
+*_bak/
+*.bak
+*.tar
+*.tar.gz
+*.tgz
+*.zip

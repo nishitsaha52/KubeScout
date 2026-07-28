@@ -1,0 +1,100 @@
+Evicted Pod Runbook
+===================
+Kubernetes forcibly removed the pod from a node due to resource pressure.
+Evicted pods do NOT auto-delete — they remain visible with status Evicted
+and must be cleaned up manually after fixing the root cause.
+
+IMPORTANT FOR AI ASSISTANT:
+Eviction is always caused by pressure on the node, not the pod itself.
+If one pod is evicted, check if other pods on the same node are also
+affected. The fix is always at the node level first, then pod cleanup.
+Do not simply restart evicted pods without fixing the node pressure —
+they will be evicted again immediately.
+
+
+ROOT CAUSES (ordered by frequency)
+------------------------------------
+
+1. Node disk pressure — node ran out of disk space
+   Symptoms: "DiskPressure" condition on node, "disk" in eviction message
+   Diagnosis:
+     kubectl describe node <node> | grep -A5 Conditions
+     kubectl describe pod <pod> | grep -A5 "Status:"
+   Fix:
+     a. Remove unused container images: crictl rmi --prune
+     b. Remove old log files: find /var/log -name "*.log" -mtime +7 -delete
+     c. Remove unused containers
+     d. Increase node disk size
+
+2. Node memory pressure — node ran out of memory
+   Symptoms: "MemoryPressure" condition on node
+   Diagnosis:
+     kubectl describe node <node> | grep -A5 Conditions
+     kubectl top nodes
+   Fix:
+     a. Identify and fix memory-leaking pods on that node
+     b. Add resource limits to pods without them
+     c. Add more nodes or upgrade node size
+
+3. Pod exceeded ephemeral storage limit
+   Symptoms: "ephemeral-storage" in eviction message
+   Diagnosis:
+     kubectl describe pod <pod> | grep -A5 "ephemeral"
+   Fix:
+     Set ephemeral storage limit in pod spec:
+     resources:
+       limits:
+         ephemeral-storage: 1Gi
+
+
+DIAGNOSIS SEQUENCE
+-------------------
+1. Identify eviction reason:
+   kubectl describe pod <pod> | grep -A10 "Status:"
+   kubectl describe pod <pod> | grep -i "evict\|reason\|message"
+
+2. Check node conditions:
+   kubectl describe node <node> | grep -A10 Conditions
+   Look for: DiskPressure, MemoryPressure, PIDPressure
+
+3. Check node resource usage:
+   kubectl top nodes
+   kubectl describe node <node> | grep -A10 "Allocated resources"
+
+4. Check disk usage on node (if you have exec access):
+   df -h  ← run on the node or from a debug pod
+
+
+CLEANUP SEQUENCE (after fixing node pressure)
+----------------------------------------------
+1. List all evicted pods:
+   kubectl get pods --all-namespaces | grep Evicted
+
+2. Delete evicted pods in a specific namespace:
+   kubectl get pods -n <namespace> | grep Evicted | awk '{print $1}' | \
+     xargs kubectl delete pod -n <namespace>
+
+3. Delete all evicted pods across all namespaces (safe — they are already stopped):
+   kubectl get pods --all-namespaces | grep Evicted | \
+     awk '{print "kubectl delete pod " $2 " -n " $1}' | bash
+
+4. Verify cleanup:
+   kubectl get pods --all-namespaces | grep Evicted
+   ← should return nothing
+
+
+NODE PRESSURE PREVENTION
+--------------------------
+- Set resource requests and limits on all pods
+- Set ephemeral-storage limits on pods that write to disk
+- Monitor node disk usage proactively
+- Use log rotation to prevent log accumulation
+- Remove unused container images periodically: crictl rmi --prune
+
+
+RELATED FAILURE STATES
+------------------------
+- Eviction due to MemoryPressure can trigger OOMKilled on other pods
+- If many pods evicted from same node, check DiskPressure and MemoryPressure
+- After eviction and cleanup, pods will be rescheduled automatically
+  by their Deployment or StatefulSet controller

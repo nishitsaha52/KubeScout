@@ -1,0 +1,121 @@
+Kubernetes Pod Reference
+=========================
+A Pod is the smallest deployable unit in Kubernetes.
+A Pod contains one or more containers that share network and storage.
+Pods are managed by higher-level controllers: Deployments, StatefulSets, DaemonSets, Jobs.
+
+
+POD LIFECYCLE STATES
+---------------------
+Pending    : accepted by cluster, not yet scheduled or containers not yet started
+Running    : at least one container is running (may still have issues — check restarts)
+Succeeded  : all containers exited with code 0 (normal for Jobs)
+Failed     : all containers have terminated, at least one with non-zero exit code
+Unknown    : node lost contact with control plane, pod state cannot be determined
+
+
+CONTAINER STATES (within a pod)
+---------------------------------
+Waiting    : container is not running — check Reason field for why
+  Common reasons: ContainerCreating, ImagePullBackOff, CrashLoopBackOff,
+                  ErrImagePull, CreateContainerConfigError, PodInitializing
+Running    : container is executing
+Terminated : container finished — check Exit Code and Reason
+
+
+EXIT CODES
+-----------
+0   : success (normal exit)
+1   : application error
+2   : misuse of shell command
+137 : OOMKilled (out of memory, killed by kernel)
+139 : segmentation fault
+143 : SIGTERM not handled (graceful shutdown issue)
+128 + signal number = killed by that signal
+
+
+POD HEALTH INDICATORS
+----------------------
+A pod is genuinely healthy when ALL of the following are true:
+1. Status is Running or Succeeded
+2. Restart count is low (< 5 for stable workloads)
+3. All containers show state Running (not Waiting or Terminated)
+4. No Warning events in kubectl describe pod
+
+A pod can show status=Running but be unhealthy if:
+- Restart count is high (it is crashing and recovering)
+- Liveness probe is about to trigger a restart
+- Container is Running but not actually serving requests
+
+
+USEFUL DIAGNOSTIC COMMANDS
+----------------------------
+Check pod status:
+  kubectl get pod <pod> -n <namespace>
+  kubectl get pod <pod> -n <namespace> -o wide   ← includes node name
+
+Detailed pod info and events:
+  kubectl describe pod <pod> -n <namespace>
+
+Pod logs (current):
+  kubectl logs <pod> -n <namespace>
+  kubectl logs <pod> -n <namespace> -c <container>   ← for multi-container pods
+
+Pod logs (previous crash):
+  kubectl logs <pod> --previous -n <namespace>
+  kubectl logs <pod> --previous -n <namespace> | tail -100
+
+Watch pod status in real time:
+  kubectl get pod <pod> -n <namespace> -w
+
+Get all pods across all namespaces:
+  kubectl get pods --all-namespaces
+  kubectl get pods --all-namespaces | grep -v Running   ← show only non-running
+
+Get pods with restart counts:
+  kubectl get pods -n <namespace>   ← RESTARTS column shows restart count
+
+Pod resource usage (requires metrics-server):
+  kubectl top pod <pod> -n <namespace>
+  kubectl top pod <pod> -n <namespace> --containers
+
+
+POD QUALITY OF SERVICE (QoS) CLASSES
+--------------------------------------
+Guaranteed : resources.requests == resources.limits for all containers
+             ← least likely to be evicted under node pressure
+Burstable  : some containers have requests or limits set
+             ← evicted after BestEffort
+BestEffort : no requests or limits set on any container
+             ← first to be evicted under node pressure
+
+Check QoS class:
+  kubectl describe pod <pod> | grep "QoS Class"
+
+
+MULTI-CONTAINER PODS
+---------------------
+A pod can have multiple containers (app + sidecar pattern).
+All containers share the same network namespace and can communicate via localhost.
+
+List containers in a pod:
+  kubectl describe pod <pod> | grep "Container ID" -B5
+
+Get logs from specific container:
+  kubectl logs <pod> -c <container-name> -n <namespace>
+
+Check status of each container:
+  kubectl describe pod <pod> | grep -A10 "Containers:"
+
+
+RELATED RUNBOOKS
+-----------------
+- CrashLoopBackOff → crashloopbackoff_runbook.txt
+- ImagePullBackOff  → imagepullbackoff_runbook.txt
+- OOMKilled         → oomkilled_runbook.txt
+- Pending           → pending_pods_runbook.txt
+- Unknown           → unknown_pods_runbook.txt
+- Evicted           → evicted_pods_runbook.txt
+- High restarts     → high_restart_runbook.txt
+- StatefulSet pods  → statefulset_runbook.txt
+- Node issues       → node_health_runbook.txt

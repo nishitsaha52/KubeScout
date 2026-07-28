@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: k8s-ai-redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: k8s-ai-redis
+  template:
+    metadata:
+      labels:
+        app: k8s-ai-redis
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: genai-nodegroup-name
+                    operator: In
+                    values:
+                      - genai-assistant
+
+      containers:
+        - name: redis
+          image: redis:7
+          ports:
+            - containerPort: 6379
+
+          args:
+            - "--appendonly"
+            - "yes"
+
+          volumeMounts:
+            - name: genai
+              mountPath: /data
+              subPath: genai-app-pv/redis
+
+      volumes:
+        - name: genai
+          persistentVolumeClaim:
+            claimName: genai-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: k8s-ai-redis
+spec:
+  selector:
+    app: k8s-ai-redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+  type: ClusterIP
