@@ -65,14 +65,14 @@ This file separates observed implementation state from recommendations. Prioriti
 |---|---|---|
 | P0 | **Planned** | Complete credential incident response: revoke, rotate, scan artifacts/history, and prevent secret commits. |
 | P0 | **Planned** | Secure the upload boundary and ensure uploaded documents cannot escape the target directory or exhaust storage/CPU. |
-| P1 | **Planned** | Add authentication, authorization, session ownership, rate limiting, and request-size limits to all operational endpoints. |
+| P1 | **In Progress** | Add JWT user authentication, password hashing, signup/login UI page, and route protection to all API and frontend routes. |
 | P1 | **Planned** | Review `kubectl` command parsing beyond the first verb; constrain flags, contexts, namespaces, output size, and sensitive resources. |
 | P1 | **Planned** | Redact sensitive query/log/event data from prompts, responses, metrics, and application logs. |
 | P1 | **Planned** | Restrict CORS to configured origins and reconcile credentials behavior. |
 | P1 | **Planned** | Add TLS, NetworkPolicies, security contexts, read-only root filesystem where feasible, and least-privilege filesystem mounts. |
 | P1 | **Planned** | Replace inline Secret data with external secret delivery; keep RBAC read-only and review cluster-wide scope. |
 | P2 | **Planned** | Pin and scan Python/npm/container dependencies and establish a controlled upgrade policy. |
-| P2 | **Planned** | Add retention, backup, restore, and capacity policies for docs, ChromaDB, Redis, and metrics. |
+| P2 | **Planned** | Add retention, backup, restore, and capacity policies for docs, pgvector, Redis, and metrics. |
 
 ## Testing gaps
 
@@ -92,12 +92,14 @@ This file separates observed implementation state from recommendations. Prioriti
 
 | Priority | Status | Task |
 |---|---|---|
+| P1 | **In Progress** | Integrate Langfuse SDK for LLM tracing, prompt monitoring, cost/token tracking, and query execution spans. |
+| P1 | **In Progress** | Implement Prometheus metrics endpoint (`/prometheus/metrics`) and Grafana dashboard visualization for API latency, intent counts, token usage, and pod alerts. |
 | P1 | **Planned** | Record every request path, including Fast Path, query/API cache hit, RAG miss, dependency failure, and blocked command, without sensitive content. |
 | P1 | **Planned** | Separate liveness from readiness and expose correct HTTP statuses. |
 | P1 | **Planned** | Add periodic Agent heartbeat and explicit state age/resourceVersion metrics. |
 | P2 | **Planned** | Add structured logging, request/session correlation, latency breakdowns, cache metrics, Watch reconnect counters, and alert delivery metrics. |
 | P2 | **Planned** | Export metrics in a standard format and avoid rereading an unbounded JSONL file per request. |
-| P2 | **Planned** | Add dashboards/alerts for OpenAI errors, Redis/Chroma failures, stale state, ingestion failures, and token/cost budgets. |
+| P2 | **Planned** | Add dashboards/alerts for OpenAI errors, Redis/pgvector failures, stale state, ingestion failures, and token/cost budgets. |
 
 ## Documentation gaps
 
@@ -110,16 +112,22 @@ This file separates observed implementation state from recommendations. Prioriti
 | P2 | **Planned** | Add an API schema/examples document once response and error contracts are stabilized. |
 | P2 | **Planned** | Record architecture decisions for Agent ownership, state freshness, RAG source lifecycle, and LLM provider/model policy. |
 
+## Urgent active upgrades (In Progress)
+
+| Priority | Status | Capability / Upgrade | Action |
+|---|---|---|---|
+| P0 / P1 | **Urgent (In Progress)** | **PostgreSQL + pgvector Migration** | Replace/augment ChromaDB with PostgreSQL + `pgvector` for scalable, production-grade vector RAG retrieval, chunk storage, and cosine similarity query performance. |
+| P1 | **In Progress** | **User Authentication & Login Page** | Add JWT user authentication, password hashing, signup/login UI page, and route protection to all API and frontend routes. |
+| P1 | **In Progress** | **Langfuse LLM Tracing** | Integrate Langfuse SDK for LLM tracing, prompt monitoring, cost/token tracking, and query execution spans. |
+| P1 | **In Progress** | **Prometheus & Grafana Observability** | Implement Prometheus metrics endpoint (`/prometheus/metrics`) and Grafana dashboard visualization for API latency, intent counts, token usage, and pod alerts. |
+
 ## Recommended next steps
 
-1. **P0: credential and upload security response.** Revoke/rotate the exposed key, remove secret material from repository/history, then secure `/upload-doc`. These are prerequisites for safe testing or deployment.
-2. **P1: establish a minimal automated safety suite.** Start with query routing/Fast Path no-LLM tests and the `get_pods_by_status()` regression; this protects the most important architectural behavior.
-3. **P1: define one cluster-state interface.** Make Agent state/fallback/staleness behavior explicit and fix event-driven TTL/heartbeat expiry.
-4. **P1: stabilize the HTTP/UI contract.** Correct status codes, overview schema, actual streaming semantics, and `/k8s-ai-api` routing.
-5. **P1: align and harden RAG ingestion.** Match accepted formats and embedding configuration, then add source lifecycle metadata.
-6. **P2: repository hygiene and reproducibility.** Remove generated environments/artifacts after establishing Git history; pin dependencies and add CI.
-
-Recommended first application development task after the P0 credential rotation: build a small mocked test harness for `ingest/ask.py` and `ingest/kube_tools.py`, fix the missing Agent-state dependency in `get_pods_by_status()`, and assert that factual Fast Paths never invoke OpenAI.
+1. **P0: Urgent pgvector Migration.** Implement PostgreSQL + `pgvector` store (`ingest/pgvector_store.py`) to replace/augment ChromaDB for document embeddings ingestion and RAG retrieval.
+2. **P0: Credential and upload security response.** Revoke/rotate the exposed key, remove secret material from repository/history, then secure `/upload-doc`.
+3. **P1: User Authentication & Login Page.** Deploy FastAPI JWT auth and React Login UI component to secure all UI and API endpoints.
+4. **P1: Observability & Tracing.** Enable Langfuse LLM tracing and Prometheus `/prometheus/metrics` instrumentation.
+5. **P1: Establish a minimal automated safety suite.** Start with query routing/Fast Path no-LLM tests and the `get_pods_by_status()` regression.
 
 ## Future capabilities
 
